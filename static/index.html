@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VDO Gen — AI Video Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--line:#26354d;--gold:#d6b46a;--muted:#9ba9bd}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#1b2a42 0,transparent 38%),var(--bg);color:#f5f2eb;font:16px/1.5 Inter,system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:42px 20px}.brand{letter-spacing:.18em;color:var(--gold);font-size:12px;font-weight:800}.hero{margin:38px 0 28px}.hero h1{font-size:clamp(38px,8vw,68px);line-height:1.02;margin:8px 0 14px}.hero p{color:var(--muted);max-width:620px}
+.panel{background:linear-gradient(145deg,#141f33,#0e1727);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 22px 70px #0005}
+label{display:block;font-weight:650;margin-bottom:10px}textarea{width:100%;min-height:145px;resize:vertical;background:#080f1c;color:#fff;border:1px solid #34445e;border-radius:12px;padding:15px;font:inherit;outline:none}textarea:focus{border-color:var(--gold)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}button{background:var(--gold);color:#15120b;border:0;border-radius:10px;padding:13px 20px;font-weight:800;font-size:15px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.hint,.status{color:var(--muted);font-size:13px}.status{margin-top:18px;min-height:22px}.result{margin-top:20px}.result video{width:100%;border-radius:12px;background:#03060b}.error{color:#ff9a9a}
+footer{margin:22px 2px;color:#75849a;font-size:12px}
+@media(max-width:600px){main{padding:26px 14px}.panel{padding:17px}}
+</style>
+</head>
+<body><main>
+<div class="brand">VDO GEN / OPEN VIDEO STUDIO</div>
+<section class="hero"><h1>Turn a prompt<br>into a moving story.</h1><p>A focused AI video workspace powered by Replicate’s MiniMax Video-01 model. Describe the shot, generate it, then preview the result.</p></section>
+<section class="panel">
+<label for="prompt">Describe your video</label>
+<textarea id="prompt" maxlength="2000" placeholder="A cinematic tracking shot of a lone traveler crossing a rain-soaked Tokyo street at night, neon reflections, realistic photography..."></textarea>
+<div class="row"><button id="generate">Generate video</button><span class="hint">Model: minimax/video-01 · Prompt optimizer enabled</span></div>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+<div id="result" class="result"></div>
+</section>
+<footer>Local developer preview. Video generation is paid and billed by Replicate. Never expose this server publicly without authentication, quotas and spend controls.</footer>
+</main>
+<script>
+const promptEl=document.querySelector('#prompt'),button=document.querySelector('#generate'),statusEl=document.querySelector('#status'),resultEl=document.querySelector('#result');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function json(url,options){const res=await fetch(url,options);const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.detail||'Request failed');return data}
+button.addEventListener('click',async()=>{
+ const prompt=promptEl.value.trim();if(prompt.length<5){statusEl.textContent='Please enter a more detailed prompt.';return}
+ button.disabled=true;resultEl.innerHTML='';statusEl.textContent='Submitting your generation request…';
+ try{
+  const job=await json('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
+  statusEl.textContent='Request accepted. Waiting for video generation…';
+  for(let i=0;i<180;i++){
+   await wait(5000);const state=await json('/api/jobs/'+encodeURIComponent(job.id));
+   statusEl.textContent='Generation status: '+state.status;
+   if(state.status==='succeeded'&&state.video_url){const video=document.createElement('video');video.controls=true;video.playsInline=true;video.src=state.video_url;resultEl.append(video);statusEl.textContent='Your video is ready.';return}
+   if(['failed','canceled'].includes(state.status))throw new Error(state.error||'Generation '+state.status);
+  }
+  statusEl.textContent='Still processing. Check your Replicate dashboard for the latest status.';
+ }catch(e){statusEl.textContent=e.message;statusEl.classList.add('error')}
+ finally{button.disabled=false}
+});
+</script></body></html>
