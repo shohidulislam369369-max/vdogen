@@ -1,21 +1,44 @@
 # VDO Gen — OpenVideo Studio
 
-An open-source, self-hostable AI video creation workspace. Developer preview.
+An open-source, self-hostable AI video creation workspace. Current GitHub bootstrap release: **0.1.0**. The broader React + FastAPI developer-preview source bundle is available separately in this conversation.
 
 ## Quick start
-1. Install Python 3.11+, Node.js 20+, and FFmpeg.
-2. Copy `.env.example` to `.env` in the project root.
-3. Add your Replicate API token to the backend environment only:
-   `REPLICATE_API_TOKEN=your_token`
-4. Start the backend and frontend using the instructions in the source bundle.
 
-## Replicate model
-The current adapter targets `minimax/video-01` using Replicate's model endpoint and the supplied schema fields `prompt` and `prompt_optimizer`. It does not send duration or aspect-ratio fields because those were not present in the supplied schema example.
+Requirements: Python 3.11+.
 
-Generation is paid. Check current Replicate pricing before submitting. This preview does not calculate exact job cost or enforce a spend-confirmation dialog.
+1. Clone this repository.
+2. Create a virtual environment and install dependencies:
+   `python -m venv .venv`
+   `source .venv/bin/activate` (Windows: `.venv\\Scripts\\activate`)
+   `pip install -r requirements.txt`
+3. Copy `.env.example` to `.env` and add your Replicate token.
+4. Run: `uvicorn app:app --host 127.0.0.1 --port 8000`
+5. Open http://127.0.0.1:8000.
 
-## Security
-Never commit API tokens, .env files, generated media, or database files. This project is a developer preview, not a public multi-user SaaS. Add authentication, per-user secret storage, quotas, spend controls, private storage, abuse protection, and production monitoring before public deployment.
+## Replicate: MiniMax Video-01
 
-## License
-MIT.
+The app calls:
+
+`POST https://api.replicate.com/v1/models/minimax/video-01/predictions`
+
+with the model inputs:
+
+```json
+{
+  "input": {
+    "prompt": "your video prompt",
+    "prompt_optimizer": true
+  }
+}
+```
+
+No duration or aspect-ratio fields are sent because they were not present in the schema example supplied by the project owner. Check the current model schema and pricing before generation. Video generation is paid.
+
+## Security and limitations
+
+- The Replicate token stays on the server and is never sent to the browser.
+- Bind to localhost for personal testing. This bootstrap app has no user authentication, quotas, or spend-confirmation workflow and must not be exposed as a public multi-user service.
+- Real generation requires your own Replicate account and token. No real API call has been made from this environment.
+- Add authentication, encrypted per-user credentials, spend controls, durable background workers, private media storage, abuse protection, and security review before public deployment.
+
+MIT License.
